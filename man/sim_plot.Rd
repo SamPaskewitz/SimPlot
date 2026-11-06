@@ -9,18 +9,20 @@ sim_plot(obj, predictor = NA, seed = NA)
 \arguments{
 \item{obj}{The fitted regression model.}
 
-\item{predictor}{Name of a predictor (independent) variable. Optional.}
+\item{predictor}{Name of a predictor variable, or "model" for model predictions. Optional.}
 }
 \description{
 Plot simulated data from a fitted regression model against the real data.
 }
 \details{
-The type of plot created depends on the predicted/dependent variable ("y") and whether "predictor" is specified. There are several cases depending on the type of data:
+The function produces a plot of the real data, along with three plots of data simulated from the fitted model. Major visual differences between the real and simulated data indicate that the model should be revised. Several types of plot can be produced.
 
-1) "predictor" is not specified, "y" is continuous: kernel density estimates
-2) "predictor" is not specified, "y" is count or categorical: bar plot of counts
-3) "predictor" is specified, "y" is continuous: scatter plot with "predictor" on the x-axis and "y" on the y-axis
-4) "predictor" is continuous and "y" is categorical or count: scatter plot with "predictor" on the x-axis and "y" (or a code for it if categorical) on the y-axis"
-5) "predictor" is categorical and "y" is categorical or count: bar plot of counts, separated by "predictor" (with different colors)
-6) "predictor" is count and "y" is categorical or count: "geom_count" style modified scatter plot with "predictor" on the x-axis and "y" (or a code for it if categorical) on the y-axis"; this will prevent overplotting
+If "predictor" is not specified, then the marginal distribution of "y" is plotted. Kernel density estimates are used if "y" is continuous; bar plots of counts are used if "y" is discrete.
+If "predictor" is "model", then scatterplots are produced with "y" vs. model predictions. These model predictions are on the link scale (rather than response scale) for generalized linear models, i.e. the model predictions are equivalent to the "linear predictor" (b0 + b1 x1 + b2 x2 + ...). This option is designed for models with multiple predictor variables.
+
+If "predictor" is a particular variable name, then the plot depends on the data types:
+1) "y" is continuous: scatter plot with "predictor" on the x-axis and "y" on the y-axis
+2) "predictor" is continuous and "y" is categorical or count: scatter plot with "predictor" on the x-axis and "y" (or a code for it if categorical) on the y-axis"
+3) "predictor" is categorical and "y" is categorical or count: bar plot of counts, separated by "predictor" (with different colors)
+4) "predictor" is count and "y" is categorical or count: "geom_count" style modified scatter plot with "predictor" on the x-axis and "y" (or a code for it if categorical) on the y-axis"; this will prevent overplotting
 }

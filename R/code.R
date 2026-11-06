@@ -40,16 +40,19 @@ really_has_method = function(mth, obj){
 #' Plot simulated data from a fitted regression model against the real data.
 #'
 #' @param obj The fitted regression model.
-#' @param predictor Name of a predictor (independent) variable. Optional.
+#' @param predictor Name of a predictor variable, or "model" for model predictions. Optional.
 #' @details
-#' The type of plot created depends on the predicted/dependent variable ("y") and whether "predictor" is specified. There are several cases depending on the type of data:
+#' The function produces a plot of the real data, along with three plots of data simulated from the fitted model. Major visual differences between the real and simulated data indicate that the model should be revised. Several types of plot can be produced.
 #'
-#' 1) "predictor" is not specified, "y" is continuous: kernel density estimates
-#' 2) "predictor" is not specified, "y" is count or categorical: bar plot of counts
-#' 3) "predictor" is specified, "y" is continuous: scatter plot with "predictor" on the x-axis and "y" on the y-axis
-#' 4) "predictor" is continuous and "y" is categorical or count: scatter plot with "predictor" on the x-axis and "y" (or a code for it if categorical) on the y-axis"
-#' 5) "predictor" is categorical and "y" is categorical or count: bar plot of counts, separated by "predictor" (with different colors)
-#' 6) "predictor" is count and "y" is categorical or count: "geom_count" style modified scatter plot with "predictor" on the x-axis and "y" (or a code for it if categorical) on the y-axis"; this will prevent overplotting
+#' If "predictor" is not specified, then the marginal distribution of "y" is plotted. Kernel density estimates are used if "y" is continuous; bar plots of counts are used if "y" is discrete.
+
+#' If "predictor" is "model", then scatterplots are produced with "y" vs. model predictions. These model predictions are on the link scale (rather than response scale) for generalized linear models, i.e. the model predictions are equivalent to the "linear predictor" (b0 + b1 x1 + b2 x2 + ...). This option is designed for models with multiple predictor variables.
+#'
+#' If "predictor" is a particular variable name, then the plot depends on the data types:
+#' 1) "y" is continuous: scatter plot with "predictor" on the x-axis and "y" on the y-axis
+#' 2) "predictor" is continuous and "y" is categorical or count: scatter plot with "predictor" on the x-axis and "y" (or a code for it if categorical) on the y-axis"
+#' 3) "predictor" is categorical and "y" is categorical or count: bar plot of counts, separated by "predictor" (with different colors)
+#' 4) "predictor" is count and "y" is categorical or count: "geom_count" style modified scatter plot with "predictor" on the x-axis and "y" (or a code for it if categorical) on the y-axis"; this will prevent overplotting
 #'
 #' @export
 sim_plot = function(obj, predictor = NA, seed = NA){
@@ -82,28 +85,43 @@ sim_plot = function(obj, predictor = NA, seed = NA){
 
   # add predictor if needed
   if(!is.na(predictor)){
-    combo_data$predictor = model.frame(obj)[,predictor]
-    pred_data_type = data_type(combo_data$predictor) # classify
+    if(predictor == "model"){
+      combo_data$predictor = predict(obj)
+    } else{
+      combo_data$predictor = model.frame(obj)[,predictor]
+      pred_data_type = data_type(combo_data$predictor) # classify
+    }
+
   }
 
   # make the plot
   if(is.na(predictor)){ # marginal distribution plot
-    plot_obj = combo_data |> ggplot2::ggplot(aes(x = y))
+    plot_obj = combo_data |>
+      ggplot2::ggplot(aes(x = y)) +
+      xlab(names(model.frame(obj))[1])
     if(y_data_type == "contin"){
-      plot_obj = plot_obj + ggplot2::geom_density(fill = "lightblue") # case 1
+      plot_obj = plot_obj + ggplot2::geom_density(fill = "lightblue") # continuous data
     } else{
-      plot_obj = plot_obj + ggplot2::geom_bar() # case 2
+      plot_obj = plot_obj + ggplot2::geom_bar() # discrete data
     }
-  } else{ # plot with predictor
-    plot_obj = combo_data |> ggplot2::ggplot()
+  } else if(predictor == "model"){ # plot with model predictions
+    plot_obj = combo_data |>
+      ggplot2::ggplot(ggplot2::aes(x = predictor, y = y)) +
+      ggplot2::geom_point() +
+      xlab("model prediction (link scale)") +
+      ylab(names(model.frame(obj))[1])
+  } else{ # plot with individual predictor
+    plot_obj = combo_data |> ggplot2::ggplot() +
+      xlab(predictor) +
+      ylab(names(model.frame(obj))[1])
     if(y_data_type == "contin"){
-      plot_obj = plot_obj + ggplot2::geom_point(aes(x = predictor, y = y)) # case 3
+      plot_obj = plot_obj + ggplot2::geom_point(aes(x = predictor, y = y)) # case 1
     } else if(pred_data_type == "contin" & y_data_type %in% c("cat", "count")){
-      plot_obj = plot_obj + ggplot2::geom_point(aes(x = predictor, y = y)) # case 4
+      plot_obj = plot_obj + ggplot2::geom_point(aes(x = predictor, y = y)) # case 2
     } else if(pred_data_type == "cat" & y_data_type %in% c("cat", "count")){
-      plot_obj = plot_obj + ggplot2::geom_bar(aes(x = y, fill = predictor, group = predictor), position = position_dodge2(preserve = "single")) # case 5
+      plot_obj = plot_obj + ggplot2::geom_bar(aes(x = y, fill = predictor, group = predictor), position = position_dodge2(preserve = "single")) # case 3
     } else if(pred_data_type == "count" & y_data_type %in% c("cat", "count")){
-      plot_obj = plot_obj + ggplot2::geom_count(aes(x = predictor, y = y)) # case 6
+      plot_obj = plot_obj + ggplot2::geom_count(aes(x = predictor, y = y)) # case 4
     }
   }
   plot_obj = plot_obj + ggplot2::facet_wrap(~ data_set)
