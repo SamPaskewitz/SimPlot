@@ -13,26 +13,6 @@ data_type = function(u){
   return(type)
 }
 
-is_count_data = function(u){
-  if(is_cat_data(u)){
-    return(FALSE)
-  } else{
-    u_unique = unique(u) |> sort()
-    integers_to_check = 0:max(u_unique)
-    is_count_data = all(u_unique %in% integers_to_check)
-    return(is_count_data)
-  }
-}
-
-is_cat_data = function(u){
-  is_cat_data = is.character(u) | is.factor(u)
-  return(is_cat_data)
-}
-
-is_contin_data = function(u){
-  return(!(is_count_data(u) | is_cat_data(u)))
-}
-
 really_has_method = function(mth, obj){
   sapply(class(obj), function(cl){!is.null(utils::getS3method(mth, cl, optional = TRUE))}) |> any()
 }
@@ -62,7 +42,14 @@ sim_plot = function(obj, predictor = NA, seed = NA){
   }
 
   # get real data
-  real_data = data.frame(y = model.frame(obj)[,1],
+  y = model.frame(obj)[,1]
+  if(is.matrix(y)){
+    yname = colnames(y)[1]
+    y = y[,1] # annoying case with binomial models using "cbind" on the LHS of the model formula
+  } else{
+    yname = names(model.frame(obj))[1]
+  }
+  real_data = data.frame(y = y,
                          data_set = "real",
                          type = "real")
   if(is.factor(real_data$y)){ # fix factor data
@@ -74,6 +61,9 @@ sim_plot = function(obj, predictor = NA, seed = NA){
   sim_data = simulate(obj, nsim = 3)
   if(is.factor(sim_data[,1])){ # fix factor data
     sim_data = sim_data |> lapply(as.character)
+  } else if(is.matrix(sim_data[,1])){
+    sim_data = as.matrix(sim_data)[, c(1, 3, 5)] |> as.data.frame() # annoying case with binomial models using "cbind" on the LHS of the model formula (only want number of "successes", i.e. odd-numbered columns)
+    names(sim_data) = paste0("sim_", 1:3) # I'm doing all this weird hacky nonsense to get the simulated data in the same format as with other models
   }
   sim_data = sim_data |>
     stack() |>
@@ -91,14 +81,13 @@ sim_plot = function(obj, predictor = NA, seed = NA){
       combo_data$predictor = model.frame(obj)[,predictor]
       pred_data_type = data_type(combo_data$predictor) # classify
     }
-
   }
 
   # make the plot
   if(is.na(predictor)){ # marginal distribution plot
     plot_obj = combo_data |>
       ggplot2::ggplot(aes(x = y)) +
-      xlab(names(model.frame(obj))[1])
+      xlab(yname)
     if(y_data_type == "contin"){
       plot_obj = plot_obj + ggplot2::geom_density(fill = "lightblue") # continuous data
     } else{
@@ -109,11 +98,11 @@ sim_plot = function(obj, predictor = NA, seed = NA){
       ggplot2::ggplot(ggplot2::aes(x = predictor, y = y)) +
       ggplot2::geom_point() +
       xlab("model prediction (link scale)") +
-      ylab(names(model.frame(obj))[1])
+      ylab(yname)
   } else{ # plot with individual predictor
     plot_obj = combo_data |> ggplot2::ggplot() +
       xlab(predictor) +
-      ylab(names(model.frame(obj))[1])
+      ylab(yname)
     if(y_data_type == "contin"){
       plot_obj = plot_obj + ggplot2::geom_point(aes(x = predictor, y = y)) # case 1
     } else if(pred_data_type == "contin" & y_data_type %in% c("cat", "count")){

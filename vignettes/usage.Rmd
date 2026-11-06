@@ -30,15 +30,14 @@ sim_data = data.frame(contin_var1 = rnorm(n = 30)) |>
   mutate(cat_var2 = rbinom(n = 30, size = 1, prob = plogis(-0.5*contin_var1))) |>
   mutate(cat_var2 = ifelse(cat_var2 == 0, "cat c", "cat d") |> as.factor()) |>
   mutate(count_var1 = rpois(n = 30, lambda = exp(1.0*contin_var1))) |>
-  mutate(count_var2 = rpois(n = 30, lambda = exp(-1.0*contin_var1))) |>
-  mutate(k = 10)
+  mutate(count_var2 = rbinom(n = 30, size = 10, prob = plogis(-1.0*contin_var1)))
 ```
 
 #### fit models for examples
 ```{r}
 contin_model = lm(contin_var2 ~ contin_var1 + cat_var1 + count_var1, data = sim_data)
 cat_model = glm(cat_var2 ~ contin_var1 + cat_var1 + count_var1, family = "binomial", data = sim_data)
-count_model = glm(count_var2 ~ contin_var1 + cat_var1 + count_var1, family = "poisson", data = sim_data)
+count_model = glm(cbind(count_var2, 10 - count_var2) ~ contin_var1 + cat_var1 + count_var1, family = "binomial", data = sim_data)
 ```
 
 ## y is continuous
@@ -47,6 +46,11 @@ count_model = glm(count_var2 ~ contin_var1 + cat_var1 + count_var1, family = "po
 ```{r}
 sim_plot(contin_model)
 ```
+
+```{r}
+is.vector(model.frame(contin_model)[,1])
+```
+
 
 #### plot against model predictions
 ```{r}
