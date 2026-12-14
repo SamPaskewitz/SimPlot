@@ -58,7 +58,7 @@ sim_plot = function(obj, predictor = NA, seed = NA){
   y_data_type = data_type(real_data$y) # classify
 
   # simulate data from the fitted model
-  sim_data = simulate(obj, nsim = 3)
+  sim_data = simulate(obj, nsim = 3, use.u = TRUE)
   if(is.factor(sim_data[,1])){ # fix factor data
     sim_data = sim_data |> lapply(as.character)
   } else if(is.matrix(sim_data[,1])){

@@ -1,7 +1,7 @@
 Package: SimPlot
 Type: Package
 Title: Check regression models by graphically comparing simulated and real data.
-Version: 0.1.1
+Version: 0.1.2
 Authors@R: c(
     person(
       "Samuel", "Paskewitz",
